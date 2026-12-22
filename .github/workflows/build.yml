@@ -1,0 +1,28 @@
+name: Build FLY-D7 Klipper
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
+      - name: Clone Klipper
+        run: git clone --depth 1 https://github.com
+      - name: Configure and Compile
+        working-directory: ./klipper
+        run: |
+          cat << 'EOF' > .config
+          CONFIG_LOW_LEVEL_OPTIONS=y
+          CONFIG_MACH_STM32=y
+          CONFIG_MACH_STM32F072=y
+          CONFIG_STM32_FLASH_START_2000=y
+          CONFIG_STM32_CLOCK_REF_8M=y
+          CONFIG_STM32_USBSERIAL_PA11_PA12=y
+          EOF
+          make olddefconfig
+          make -j4
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: FLY_D7_KLIPPER_BIN
+          path: klipper/out/klipper.bin
